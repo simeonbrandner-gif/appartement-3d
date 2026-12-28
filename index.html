@@ -22,17 +22,16 @@ button{margin-top:10px;border:0;background:var(--ink);color:var(--onink);font-we
 <input id="p" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required autofocus>
 <button id="b">Ouvrir</button><p id="say" role="status"></p></form>
 <script>
-// plan.bin = salt 16, iv 12, AES-256-GCM of: 3 lengths (uint32), page, floor samples, model. The key comes from the password, nothing readable is stored here.
+// plan.bin = salt 16, iv 12, AES-256-GCM of: length of the list (uint32), list [[name, size]], then the files. The key comes from the password, nothing readable is stored here.
 const $=i=>document.getElementById(i), say=(t,bad)=>{$('say').textContent=t; $('say').className=bad?'bad':''}, KEY='maquette';
-let file; const get=()=>file??=fetch('plan.bin?v=7df019e6').then(r=>{if(!r.ok)throw 0; return r.arrayBuffer()}).catch(()=>{file=null; throw new Error('net')});
+let file; const get=()=>file??=fetch('plan.bin?v=72d46c0a').then(r=>{if(!r.ok)throw 0; return r.arrayBuffer()}).catch(()=>{file=null; throw new Error('net')});
 async function open_(pw){
   const d=await get(), k0=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.normalize('NFKC').trim().toLowerCase()),'PBKDF2',false,['deriveKey']);
   const k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:d.slice(0,16),iterations:600000},k0,{name:'AES-GCM',length:256},false,['decrypt']);
-  const o=await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(16,28)},k,d.slice(28)), n=new DataView(o); let at=12;
-  const [page,woods,model]=[0,4,8].map(i=>{const l=n.getUint32(i), x=o.slice(at,at+l); at+=l; return x});
-  window.PLAN={woods:URL.createObjectURL(new Blob([woods],{type:'image/jpeg'})),model:URL.createObjectURL(new Blob([model]))};
+  const o=await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(16,28)},k,d.slice(28)), l=new DataView(o).getUint32(0), dec=new TextDecoder(); let at=4+l, page='';
+  window.PLAN={}; for(const [n,s] of JSON.parse(dec.decode(o.slice(4,at)))){const x=o.slice(at,at+s); at+=s; if(n==='page')page=dec.decode(x); else PLAN[n]=URL.createObjectURL(new Blob([x],{type:/jpg$/.test(n)?'image/jpeg':''}))}
   try{sessionStorage.setItem(KEY,pw)}catch{}
-  const h=new TextDecoder().decode(page); document.open(); document.write(h); document.close()}
+  document.open(); document.write(page); document.close()}
 async function go(pw,auto){$('b').disabled=true; say('Ouverture…');
   try{await open_(pw)}catch(e){$('b').disabled=false; if(e.message==='net')return say('Le fichier n\'a pas pu être chargé. Réessayer.',1);
     try{sessionStorage.removeItem(KEY)}catch{} say(auto?'':'Mot de passe incorrect.',!auto); $('p').select()}}
