@@ -24,7 +24,7 @@ button{margin-top:10px;border:0;background:var(--ink);color:var(--onink);font-we
 <script>
 // plan.bin = salt 16, iv 12, AES-256-GCM of: length of the list (uint32), list [[name, size]], then the files. The key comes from the password, nothing readable is stored here.
 const $=i=>document.getElementById(i), say=(t,bad)=>{$('say').textContent=t; $('say').className=bad?'bad':''}, KEY='maquette';
-let file; const get=()=>file??=fetch('plan.bin?v=5ab608ec').then(r=>{if(!r.ok)throw 0; return r.arrayBuffer()}).catch(()=>{file=null; throw new Error('net')});
+let file; const get=()=>file??=fetch('plan.bin?v=669e1098').then(r=>{if(!r.ok)throw 0; return r.arrayBuffer()}).catch(()=>{file=null; throw new Error('net')});
 async function open_(pw){
   const d=await get(), k0=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.normalize('NFKC').trim().toLowerCase()),'PBKDF2',false,['deriveKey']);
   const k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:d.slice(0,16),iterations:600000},k0,{name:'AES-GCM',length:256},false,['decrypt']);
